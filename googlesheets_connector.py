@@ -51,7 +51,9 @@ class GoogleSheetsConnector(BaseConnector):
 
     def _create_service(self, action_result, service_type, service_version, scope):
         if all(val is not None for val in [service_type, service_version, scope]):
-            credentials = service_account.Credentials.from_service_account_info(self._service_creds, scopes=scope)
+            credentials = service_account.Credentials.from_service_account_info(
+                self._service_creds, scopes=scope
+            )
             try:
                 service = build(service_type, service_version, credentials=credentials)
             except Exception:
@@ -76,7 +78,12 @@ class GoogleSheetsConnector(BaseConnector):
             self.save_progress(TEST_CONNECTIVITY_FAILED)
             return action_result.get_status()
 
-        _ = service.projects().serviceAccounts().get(name=PROJECT_NAME_PATH + self._service_email).execute()
+        _ = (
+            service.projects()
+            .serviceAccounts()
+            .get(name=PROJECT_NAME_PATH + self._service_email)
+            .execute()
+        )
         # Return success
         self.save_progress(TEST_CONNECTIVITY_PASSED)
         return action_result.set_status(phantom.APP_SUCCESS)
@@ -106,12 +113,17 @@ class GoogleSheetsConnector(BaseConnector):
                 service.spreadsheets()
                 .values()
                 .append(
-                    spreadsheetId=sheet_id, range=range_name, body={"majorDimension": "ROWS", "values": rows}, valueInputOption="USER_ENTERED"
+                    spreadsheetId=sheet_id,
+                    range=range_name,
+                    body={"majorDimension": "ROWS", "values": rows},
+                    valueInputOption="USER_ENTERED",
                 )
                 .execute()
             )
         except Exception:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, ADD_ROWS_ERROR.format(range_name)))
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, ADD_ROWS_ERROR.format(range_name))
+            )
 
         msg = ADD_ROWS_SUCCESS.format(response["updates"]["updatedRows"])
         self.save_progress(msg)
@@ -143,9 +155,15 @@ class GoogleSheetsConnector(BaseConnector):
 
         spreadsheet = {"properties": {"title": file_name}}
         try:
-            spreadsheet = service.spreadsheets().create(body=spreadsheet, fields="spreadsheetId").execute()
+            spreadsheet = (
+                service.spreadsheets().create(body=spreadsheet, fields="spreadsheetId").execute()
+            )
         except Exception:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, SPREADSHEET_CREATE_FAILED.format(file_name)))
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, SPREADSHEET_CREATE_FAILED.format(file_name)
+                )
+            )
 
         ret_val, service = self._create_service(action_result, "drive", "v3", scope)
 
@@ -153,8 +171,14 @@ class GoogleSheetsConnector(BaseConnector):
             return action_result.get_status()
 
         for each in user_emails:
-            permission_values = {"type": param["permission_type"], "role": param["role"], "emailAddress": each}
-            service.permissions().create(fileId=spreadsheet.get("spreadsheetId"), body=permission_values).execute()
+            permission_values = {
+                "type": param["permission_type"],
+                "role": param["role"],
+                "emailAddress": each,
+            }
+            service.permissions().create(
+                fileId=spreadsheet.get("spreadsheetId"), body=permission_values
+            ).execute()
 
         action_result.add_data(spreadsheet)
         msg = SPREADSHEET_CREATE_SUCCESS.format(spreadsheet.get("spreadsheetId"))
@@ -217,7 +241,9 @@ def main():
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
