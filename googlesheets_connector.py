@@ -27,7 +27,7 @@ from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
 # Usage of the consts file is recommended
-from googlesheets_consts import *
+import googlesheets_consts as consts
 
 
 class RetVal(tuple):
@@ -57,35 +57,37 @@ class GoogleSheetsConnector(BaseConnector):
             try:
                 service = build(service_type, service_version, credentials=credentials)
             except Exception:
-                msg = SERVICE_CREATION_ERROR.format(service_type, service_version)
+                msg = consts.SERVICE_CREATION_ERROR.format(service_type, service_version)
                 self.save_progress(msg)
                 return RetVal(action_result.set_status(phantom.APP_ERROR, msg))
 
-            self.save_progress(SERVICE_SUCCESS.format(service_type))
+            self.save_progress(consts.SERVICE_SUCCESS.format(service_type))
             return RetVal(phantom.APP_SUCCESS, service)
         else:
-            self.save_progress(SERVICE_PARAM_MISSING_ERROR)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, SERVICE_PARAM_MISSING_ERROR))
+            self.save_progress(consts.SERVICE_PARAM_MISSING_ERROR)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, consts.SERVICE_PARAM_MISSING_ERROR)
+            )
 
     def _handle_test_connectivity(self, param):
         # Add an action result object to self (BaseConnector) to represent the action for this param
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scope = [IAM_SCOPE]
+        scope = [consts.IAM_SCOPE]
         self.save_progress("Getting service account details.")
         ret_val, service = self._create_service(action_result, "iam", "v1", scope)
 
         if phantom.is_fail(ret_val):
-            self.save_progress(TEST_CONNECTIVITY_FAILED)
+            self.save_progress(consts.TEST_CONNECTIVITY_FAILED)
             return action_result.get_status()
 
         _ = (
             service.projects()
             .serviceAccounts()
-            .get(name=PROJECT_NAME_PATH + self._service_email)
+            .get(name=consts.PROJECT_NAME_PATH + self._service_email)
             .execute()
         )
         # Return success
-        self.save_progress(TEST_CONNECTIVITY_PASSED)
+        self.save_progress(consts.TEST_CONNECTIVITY_PASSED)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _handle_add_new_rows(self, param):
@@ -95,13 +97,13 @@ class GoogleSheetsConnector(BaseConnector):
         try:
             rows = json.loads(param["rows"])
         except (TypeError, json.JSONDecodeError):
-            return RetVal(action_result.set_status(phantom.APP_ERROR, INVALID_ROW_DATA))
+            return RetVal(action_result.set_status(phantom.APP_ERROR, consts.INVALID_ROW_DATA))
 
         if not isinstance(rows, list) or not all(isinstance(row, list) for row in rows):
-            return RetVal(action_result.set_status(phantom.APP_ERROR, INVALID_ROW_DATA))
+            return RetVal(action_result.set_status(phantom.APP_ERROR, consts.INVALID_ROW_DATA))
 
         range_name = param["sheet_name"]
-        scope = [SHEETS_SCOPE]
+        scope = [consts.SHEETS_SCOPE]
         ret_val, service = self._create_service(action_result, "sheets", "v4", scope)
 
         if phantom.is_fail(ret_val):
@@ -122,10 +124,12 @@ class GoogleSheetsConnector(BaseConnector):
             )
         except Exception:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, ADD_ROWS_ERROR.format(range_name))
+                action_result.set_status(
+                    phantom.APP_ERROR, consts.ADD_ROWS_ERROR.format(range_name)
+                )
             )
 
-        msg = ADD_ROWS_SUCCESS.format(response["updates"]["updatedRows"])
+        msg = consts.ADD_ROWS_SUCCESS.format(response["updates"]["updatedRows"])
         self.save_progress(msg)
         action_result.add_data(response)
         return action_result.set_status(phantom.APP_SUCCESS, msg)
@@ -139,12 +143,12 @@ class GoogleSheetsConnector(BaseConnector):
     def _handle_create_spreadsheet(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
-        scope = [SHEETS_SCOPE, DRIVE_AUTH_SCOPE]
+        scope = [consts.SHEETS_SCOPE, consts.DRIVE_AUTH_SCOPE]
         file_name = param["file_name"]
         user_emails = param["user_emails"].replace(" ", "").split(",")
         for each in user_emails:
             if not self._validate_email(each):
-                msg = INVALID_EMAIL.format(each)
+                msg = consts.INVALID_EMAIL.format(each)
                 self.save_progress(msg)
                 return RetVal(action_result.set_status(phantom.APP_ERROR, msg))
 
@@ -161,7 +165,7 @@ class GoogleSheetsConnector(BaseConnector):
         except Exception:
             return RetVal(
                 action_result.set_status(
-                    phantom.APP_ERROR, SPREADSHEET_CREATE_FAILED.format(file_name)
+                    phantom.APP_ERROR, consts.SPREADSHEET_CREATE_FAILED.format(file_name)
                 )
             )
 
@@ -181,7 +185,7 @@ class GoogleSheetsConnector(BaseConnector):
             ).execute()
 
         action_result.add_data(spreadsheet)
-        msg = SPREADSHEET_CREATE_SUCCESS.format(spreadsheet.get("spreadsheetId"))
+        msg = consts.SPREADSHEET_CREATE_SUCCESS.format(spreadsheet.get("spreadsheetId"))
         return action_result.set_status(phantom.APP_SUCCESS, msg)
 
     def handle_action(self, param):
