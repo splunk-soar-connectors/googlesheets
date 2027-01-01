@@ -1,4 +1,4 @@
-# File: googlesheets_connector.py
+# This source file is googlesheets_connector.py.
 
 # Copyright (c) Splunk, 2024-2026
 

@@ -1,4 +1,4 @@
-# File: _init_.py
+# This source file is _init_.py.
 
 # Copyright (c) Splunk, 2024-2026
 
