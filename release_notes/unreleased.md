@@ -1,3 +1,5 @@
-# Bug Fixes
+# Breaking Changes
 
-* Google Sheets now loads on SOAR installations that select Python 3.13.
+# Features
+
+# Bug Fixes
